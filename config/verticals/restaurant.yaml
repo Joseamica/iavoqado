@@ -1,0 +1,215 @@
+# Restaurant Vertical Configuration
+# Expected tables, entities, and relationships for restaurant businesses
+
+name: restaurant
+display_name: Restaurante
+description: Configuración para negocios de restaurantes, cafeterías y servicios de comida
+
+# Expected tables in a restaurant business
+expected_tables:
+  ventas:
+    aliases: [sales, transacciones, transactions, tickets, ordenes, orders]
+    required_columns:
+      - name: fecha
+        aliases: [date, created_at, timestamp]
+        type: date
+      - name: total
+        aliases: [amount, monto, importe]
+        type: number
+    optional_columns:
+      - name: cliente_id
+        aliases: [customer_id, client_id]
+        type: text
+      - name: empleado_id
+        aliases: [employee_id, mesero_id, waiter_id]
+        type: text
+      - name: mesa
+        aliases: [table, table_number]
+        type: text
+      - name: propina
+        aliases: [tip, gratuity]
+        type: number
+
+  clientes:
+    aliases: [customers, clients, contactos]
+    required_columns:
+      - name: nombre
+        aliases: [name, nombre_completo, full_name]
+        type: text
+    optional_columns:
+      - name: telefono
+        aliases: [phone, tel, celular]
+        type: text
+      - name: email
+        aliases: [correo, mail]
+        type: text
+      - name: primera_visita
+        aliases: [first_visit, created_at]
+        type: date
+
+  empleados:
+    aliases: [employees, staff, personal, meseros, waiters]
+    required_columns:
+      - name: nombre
+        aliases: [name, nombre_completo]
+        type: text
+    optional_columns:
+      - name: puesto
+        aliases: [position, role, cargo]
+        type: text
+      - name: fecha_ingreso
+        aliases: [hire_date, start_date]
+        type: date
+      - name: salario
+        aliases: [salary, sueldo]
+        type: number
+
+  inventario:
+    aliases: [inventory, stock, insumos, materiales]
+    required_columns:
+      - name: nombre
+        aliases: [name, producto, item]
+        type: text
+      - name: cantidad
+        aliases: [quantity, qty, stock]
+        type: number
+    optional_columns:
+      - name: unidad
+        aliases: [unit, medida]
+        type: text
+      - name: costo_unitario
+        aliases: [unit_cost, precio, price]
+        type: number
+      - name: proveedor_id
+        aliases: [supplier_id, vendor_id]
+        type: text
+
+  menu:
+    aliases: [products, productos, platillos, dishes]
+    required_columns:
+      - name: nombre
+        aliases: [name, platillo, dish]
+        type: text
+      - name: precio
+        aliases: [price, costo]
+        type: number
+    optional_columns:
+      - name: categoria
+        aliases: [category, tipo]
+        type: text
+      - name: descripcion
+        aliases: [description, desc]
+        type: text
+      - name: activo
+        aliases: [active, disponible, available]
+        type: boolean
+
+  proveedores:
+    aliases: [suppliers, vendors, distribuidores]
+    required_columns:
+      - name: nombre
+        aliases: [name, empresa, company]
+        type: text
+    optional_columns:
+      - name: contacto
+        aliases: [contact, contact_name]
+        type: text
+      - name: telefono
+        aliases: [phone, tel]
+        type: text
+      - name: terminos_pago
+        aliases: [payment_terms, dias_credito]
+        type: text
+
+  recetas:
+    aliases: [recipes, formulas]
+    required_columns:
+      - name: nombre
+        aliases: [name, platillo]
+        type: text
+    optional_columns:
+      - name: ingredientes
+        aliases: [ingredients]
+        type: json
+      - name: porciones
+        aliases: [servings, rendimiento]
+        type: number
+
+# Expected entity types from documents
+expected_entities:
+  - type: proveedor
+    sources: [contratos, facturas, ordenes_compra]
+    attributes:
+      - nombre_empresa
+      - contacto
+      - telefono
+      - email
+      - terminos_pago
+      - descuentos
+
+  - type: receta
+    sources: [recetarios, manuales, procedimientos]
+    attributes:
+      - nombre_platillo
+      - ingredientes
+      - cantidades
+      - procedimiento
+      - tiempo_preparacion
+      - costo_estimado
+
+  - type: regla_negocio
+    sources: [manuales, politicas, contratos]
+    attributes:
+      - descripcion
+      - condiciones
+      - consecuencias
+
+# Common relationships
+expected_relationships:
+  - from: ventas.cliente_id
+    to: clientes.id
+    type: many_to_one
+
+  - from: ventas.empleado_id
+    to: empleados.id
+    type: many_to_one
+
+  - from: inventario.proveedor_id
+    to: proveedores.id
+    type: many_to_one
+
+  - from: recetas.platillo
+    to: menu.nombre
+    type: one_to_one
+
+# Vertical-specific questions
+onboarding_questions:
+  - question: "¿La columna '{column}' en tu archivo de ventas representa el ID del empleado/mesero?"
+    type: column_confirmation
+    context: employee_id_detection
+
+  - question: "Encontré un contrato con '{company}'. ¿Es uno de tus proveedores?"
+    type: entity_confirmation
+    context: supplier_detection
+
+  - question: "Tu receta de '{dish}' menciona '{ingredient}'. En inventario tienes '{inventory_item}'. ¿Son el mismo producto?"
+    type: entity_match
+    context: recipe_ingredient_match
+
+# Business metrics to track
+key_metrics:
+  - name: ventas_diarias
+    sql: "SELECT DATE(fecha) as dia, SUM(total) as total FROM ventas GROUP BY DATE(fecha)"
+    description: Ventas totales por día
+
+  - name: ticket_promedio
+    sql: "SELECT AVG(total) as ticket_promedio FROM ventas"
+    description: Valor promedio de cada ticket
+
+  - name: top_clientes
+    sql: "SELECT cliente_id, SUM(total) as total, COUNT(*) as visitas FROM ventas GROUP BY cliente_id ORDER BY total DESC"
+    description: Clientes ordenados por gasto total
+
+  - name: rotacion_inventario
+    sql: "SELECT nombre, cantidad, costo_unitario FROM inventario ORDER BY cantidad ASC"
+    description: Productos con menor stock

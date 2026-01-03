@@ -1,0 +1,70 @@
+# IAvoqado LLM Configuration
+# Multi-tier model routing for optimal cost/performance balance
+
+tiers:
+  # Tier: Simple - Fast and cheap for straightforward tasks
+  simple:
+    provider: openai
+    model: gpt-5-mini
+    use_for:
+      - simple_sql        # Single-table queries
+      - lookup            # Direct value lookups
+      - aggregation       # Basic aggregations (SUM, COUNT, AVG)
+      - formatting        # Response formatting
+      - sql_generation    # SQL query generation
+    max_tokens: 8000
+    temperature: 0.3
+
+  # Tier: Reasoning - Complex analysis and multi-step reasoning
+  reasoning:
+    provider: openai
+    model: gpt-5.1
+    use_for:
+      - multi_step        # Multi-step query planning
+      - causal_analysis   # "Why did X happen?"
+      - agent_planning    # Full agent planning
+      - entity_extraction # Extract entities from documents
+      - synthesis         # Generate final responses
+      - anomaly_detection # Find unusual patterns
+      - discovery         # Business discovery (vertical detection, schema building)
+    max_tokens: 16384
+    temperature: 0.7
+
+  # Tier: Embeddings - Text embeddings for RAG
+  embeddings:
+    provider: openai
+    model: text-embedding-3-small
+    dimensions: 1536
+    batch_size: 100
+
+# Default tier assignments for each task type
+defaults:
+  discovery: reasoning    # Vertical detection, schema building (use powerful model)
+  agent: reasoning        # Main agent reasoning loop
+  sql_generation: simple  # SQL query generation
+  synthesis: reasoning    # Final response synthesis
+  embedding: embeddings   # Text embedding generation
+
+# Rate limiting and cost controls
+limits:
+  max_tokens_per_request: 32000   # Increased for discovery phase
+  max_requests_per_minute: 60
+  max_daily_cost_usd: 100.0       # Increased budget
+
+# Retry configuration
+retry:
+  max_retries: 3
+  initial_delay_ms: 1000
+  max_delay_ms: 10000
+  exponential_base: 2
+
+# Prompt templates location
+prompts:
+  directory: prompts/
+  files:
+    understanding: understanding.txt
+    planning: planning.txt
+    sql_generation: sql_generation.txt
+    entity_extraction: entity_extraction.txt
+    synthesis: synthesis.txt
+    clarification: clarification.txt

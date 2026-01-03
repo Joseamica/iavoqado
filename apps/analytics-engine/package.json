@@ -1,0 +1,13 @@
+{
+  "name": "@iavoqado/analytics-engine",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": ".venv/bin/python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000",
+    "start": ".venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    "install:python": ".venv/bin/pip install -e .",
+    "typecheck": "echo 'Python typecheck - run: pip install -e . && mypy app'",
+    "lint": "ruff check app",
+    "format": "black app"
+  }
+}
